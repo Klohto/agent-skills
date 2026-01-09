@@ -197,6 +197,12 @@ Tested against GitLab Cloud and self-hosted.
 Fixes COR-456"
 ```
 
+## Staging Files
+
+**NEVER use `git add -A` or `git add .`** - only stage the specific files that were modified in the current thread/task.
+
+Use `git add <file1> <file2> ...` with explicit file paths.
+
 ## Quick Reference
 
 | Element | Pattern | Example |
