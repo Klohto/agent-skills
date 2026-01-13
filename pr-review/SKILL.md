@@ -5,91 +5,136 @@ description: Reviews pull requests thoroughly for bugs, architectural issues, an
 
 # PR Review Skill
 
-Systematic PR review using parallel subagent analysis and expert validation.
+Systematic, thorough pull request review process using parallel analysis and expert validation.
 
 ## Phase 1: Gather Context
 
-```bash
-gh pr view <PR_NUMBER> --json title,body,files,additions,deletions,changedFiles
-gh pr diff <PR_NUMBER>
-gh pr view <PR_NUMBER> --json headRefName -q .headRefName
+1. **Fetch PR metadata and diff**
+   ```bash
+   gh pr view <PR_NUMBER> --json title,body,files,additions,deletions,changedFiles
+   gh pr diff <PR_NUMBER>
+   gh pr view <PR_NUMBER> --json headRefName -q .headRefName
+   ```
+
+2. **Read changed files from PR branch** (not local files which may differ)
+   ```bash
+   git show origin/<branch-name>:<file-path>
+   ```
+
+3. **Read related files** not in the diff but potentially affected (imports, callers, tests)
+
+## Phase 2: Note Concerns as You Go
+
+As you read through changes, **write observations directly in your response** for anything needing deeper investigation:
+
+> "I notice this uses a union type with Temporal - need to verify serialization works correctly."
+> "This changes the URL format - need to check downstream consumers."
+
+This creates a visible trail of concerns to address in Phase 3, preventing lost context in large diffs.
+
+## Phase 3: Parallel Deep Analysis
+
+**Offload complex analysis to Task subagents** to:
+- Avoid polluting main context with verbose investigation
+- Run multiple analyses in parallel
+- Get focused answers to specific questions
+
+### When to Use Task Subagents
+
+| Situation | Spawn a Task |
+|-----------|--------------|
+| Tracing import chains across many files | ✅ |
+| Checking serialization compatibility | ✅ |
+| Comparing test fixtures with assertions | ✅ |
+| Verifying consistency across codebase | ✅ |
+| Simple file reading | ❌ Use Read directly |
+| Quick grep search | ❌ Use Grep directly |
+
+### Task Prompt Template
+```
+Analyze [specific concern] in PR branch `origin/<branch>`.
+
+Check:
+1. [Specific question 1]
+2. [Specific question 2]
+
+Files to examine:
+- path/to/file1.py
+- path/to/file2.py
+
+Report [what you need back].
 ```
 
-Read changed files from PR branch: `git show origin/<branch>:<file>`
+## Phase 4: Expert Validation
 
-## Phase 2: Note Concerns
+### Oracle - For Complex Logic
+Use when you need to:
+- Review architecture decisions
+- Debug complex behavior
+- Validate algorithmic correctness
+- Get a second opinion on tricky code
 
-As you read the diff, **write observations in your response**:
-
-> "This changes serialization logic - MUST verify with Oracle"
-> "Uses external API - MUST check with Librarian"
-> "Complex state machine change - MUST spawn Task for analysis"
-
-## Phase 3: Mandatory Expert Validation
-
-**YOU MUST USE THESE TOOLS. A review without expert validation is incomplete.**
-
-### Oracle - REQUIRED for Logic Changes
-Any non-trivial logic change REQUIRES Oracle review. Call Oracle with:
-- The specific logic to verify
-- The files involved
-- What edge cases to check
-
-Example:
 ```
-oracle(
-  task="Review this state machine change. Verify: 1) all-fail scenario, 2) partial-fail scenario, 3) race conditions",
-  files=["src/worker.ts", "src/types.ts"],
-  context="PR changes how failures are tracked..."
-)
+Review [specific aspect] of this PR.
+Check if [concern].
+Files: [list relevant files]
 ```
 
-### Librarian - REQUIRED for External APIs
-Any external library usage REQUIRES Librarian verification:
+### Librarian - For External APIs
+Use when the PR:
+- Uses external library APIs
+- Integrates with third-party services
+- References documentation you don't have
+
 ```
-librarian(query="How does [library] [function] work? What are the edge cases?")
+How does [library] [function] work?
+What types does it accept/return?
+What are the edge cases?
 ```
 
-### Task Subagents - REQUIRED for Complex Analysis
-Spawn Task subagents for:
-- Import chain analysis
-- Serialization compatibility checks
-- Test fixture consistency
-- Cross-file impact analysis
+## Phase 5: Compile Review
 
-Run multiple Tasks in parallel when concerns are independent.
+Organize findings by severity:
 
-## Phase 4: Compile Review
+| Priority | Category | Criteria |
+|----------|----------|----------|
+| 🔴 P0 | Critical | Runtime failures, data loss, security |
+| 🟡 P1 | Medium | Semantic changes, inconsistencies, tech debt |
+| 🟢 P2 | Minor | Style, naming, documentation |
+
+### Output Format
 
 ```markdown
 # PR #<NUMBER> Review: `<title>`
 
 ## Summary
-[What the PR does]
+Brief description of what the PR does.
 
 ## 🔴 Critical Issues
-[Runtime failures, data loss, security - MUST be fixed]
+[Issues that will cause runtime failures]
 
-## 🟡 Medium Issues  
-[Semantic changes, inconsistencies - SHOULD be fixed]
+## 🟡 Medium Issues
+[Semantic changes, inconsistencies]
 
-## 🟢 Minor Issues
-[Style, suggestions - COULD be fixed]
+## 🟢 Minor Issues / Suggestions
+[Style, improvements]
 
 ## ✅ What's Good
-[Acknowledge correct implementations]
+[Acknowledge well-implemented parts]
 
-## Action Items
+## Action Items Summary
 | Priority | Issue | Action |
 |----------|-------|--------|
+| 🔴 P0 | Issue name | Required fix |
+| 🟡 P1 | Issue name | Recommended change |
 ```
 
-## Checklist
+## Key Principles
 
-Before submitting your review, verify:
-
-- [ ] Called Oracle for any logic changes
-- [ ] Called Librarian for any external API usage
-- [ ] Spawned Task subagents for complex cross-file analysis
-- [ ] Read files from PR branch, not local
-- [ ] Noted concerns inline before investigating
+1. **Read from PR branch** - Always `git show origin/<branch>:<file>`, never assume local files match
+2. **Note concerns inline** - Write observations in your response as you review
+3. **Offload liberally** - When in doubt, spawn a Task subagent
+4. **Verify external APIs** - Use Librarian for any library usage you're unsure about
+5. **Ask Oracle for complexity** - Complex logic deserves expert review
+6. **Parallel when independent** - Run multiple Task subagents simultaneously for unrelated concerns
+7. **Acknowledge the good** - A balanced review builds trust
