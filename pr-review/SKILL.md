@@ -106,12 +106,16 @@ What are the edge cases?
 
 ## Phase 5: Compile Review
 
-**Before including any "missing X" or "no handling for Y" claim:**
-1. Grep for the specific thing (e.g., `logger`, `log`, error handling)
-2. Re-read the relevant function/section
-3. Only include if confirmed absent
+**Triage each finding before including:**
 
-Verify every negative claim with a targeted search before including in the review.
+| Claim Type | Required Verification |
+|------------|----------------------|
+| "X is missing" | Grep for X, confirm absent |
+| "X is wrong/buggy" | Oracle or trace the logic yourself |
+| "X is inconsistent" | Grep for similar patterns, confirm difference |
+| "X should be Y" | Librarian or docs to confirm Y is correct |
+
+No unverified claims in the final review. If you can't verify it, don't include it.
 
 Organize findings by severity:
 
