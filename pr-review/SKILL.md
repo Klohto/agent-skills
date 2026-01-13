@@ -9,21 +9,23 @@ Systematic, thorough pull request review process using parallel analysis and exp
 
 ## Phase 1: Gather Context
 
-1. **Fetch PR metadata and diff**
+1. **Checkout the PR branch**
    ```bash
-   gh pr view <PR_NUMBER> --json title,body,files,additions,deletions,changedFiles
+   gh pr checkout <PR_NUMBER>
+   ```
+   All files now available locally.
+
+2. **Get PR metadata** (title, body, comments, reviewers - not the diff)
+   ```bash
+   gh pr view <PR_NUMBER> --json title,body,comments,reviews,author
+   ```
+
+3. **Get the diff**
+   ```bash
    gh pr diff <PR_NUMBER>
-   gh pr view <PR_NUMBER> --json headRefName -q .headRefName
    ```
 
-2. **Read ALL changed files from PR branch** (not local files which may differ)
-   ```bash
-   git show origin/<branch-name>:<file-path>
-   ```
-   
-   **Important:** Read every file in the diff, not just the "main" ones. Config files, type definitions, and peripheral changes often contain issues.
-
-3. **Read related files** not in the diff but potentially affected (imports, callers, tests)
+4. **Work locally** - Read files, run checks, grep patterns. Everything is local after checkout.
 
 ## Phase 2: Note Concerns as You Go
 
@@ -154,7 +156,7 @@ Brief description of what the PR does.
 
 ## Key Principles
 
-1. **Read from PR branch** - Always `git show origin/<branch>:<file>`, never assume local files match
+1. **Checkout first** - `gh pr checkout` before anything, then work locally
 2. **Note concerns inline** - Write observations in your response as you review
 3. **Offload liberally** - When in doubt, spawn a Task subagent
 4. **Verify external APIs** - Use Librarian for any library usage you're unsure about
