@@ -161,8 +161,11 @@ Brief description of what the PR does.
 
 ## Key Principles
 
-1. **Offload liberally** - When in doubt, spawn a Task subagent
-2. **Parallel when independent** - Run multiple Task subagents simultaneously for unrelated concerns
-3. **Broad Oracle first** - Catches issues you wouldn't know to ask about
-4. **Verify before claiming** - No unverified claims in the final review
-5. **Acknowledge the good** - A balanced review builds trust
+1. **Checkout first** - `gh pr checkout` before anything, then work locally
+2. **Note concerns inline** - Write observations in your response as you review
+3. **Offload liberally** - When in doubt, spawn a Task subagent
+4. **Verify external APIs** - Use Librarian for any library usage you're unsure about
+5. **Broad Oracle first** - Catches issues you wouldn't know to ask about
+6. **Parallel when independent** - Run multiple Task subagents simultaneously for unrelated concerns
+7. **Verify before claiming** - No unverified claims in the final review
+8. **Acknowledge the good** - A balanced review builds trust
