@@ -1,0 +1,140 @@
+---
+name: pr-review
+description: Reviews pull requests thoroughly for bugs, architectural issues, and correctness. Use when asked to review a PR, analyze a diff, or audit code changes.
+---
+
+# PR Review Skill
+
+Systematic, thorough pull request review process using parallel analysis and expert validation.
+
+## Phase 1: Gather Context
+
+1. **Fetch PR metadata and diff**
+   ```bash
+   gh pr view <PR_NUMBER> --json title,body,files,additions,deletions,changedFiles
+   gh pr diff <PR_NUMBER>
+   gh pr view <PR_NUMBER> --json headRefName -q .headRefName
+   ```
+
+2. **Read changed files from PR branch** (not local files which may differ)
+   ```bash
+   git show origin/<branch-name>:<file-path>
+   ```
+
+3. **Read related files** not in the diff but potentially affected (imports, callers, tests)
+
+## Phase 2: Note Concerns as You Go
+
+As you read through changes, **write observations directly in your response** for anything needing deeper investigation:
+
+> "I notice this uses a union type with Temporal - need to verify serialization works correctly."
+> "This changes the URL format - need to check downstream consumers."
+
+This creates a visible trail of concerns to address in Phase 3, preventing lost context in large diffs.
+
+## Phase 3: Parallel Deep Analysis
+
+**Offload complex analysis to Task subagents** to:
+- Avoid polluting main context with verbose investigation
+- Run multiple analyses in parallel
+- Get focused answers to specific questions
+
+### When to Use Task Subagents
+
+| Situation | Spawn a Task |
+|-----------|--------------|
+| Tracing import chains across many files | ✅ |
+| Checking serialization compatibility | ✅ |
+| Comparing test fixtures with assertions | ✅ |
+| Verifying consistency across codebase | ✅ |
+| Simple file reading | ❌ Use Read directly |
+| Quick grep search | ❌ Use Grep directly |
+
+### Task Prompt Template
+```
+Analyze [specific concern] in PR branch `origin/<branch>`.
+
+Check:
+1. [Specific question 1]
+2. [Specific question 2]
+
+Files to examine:
+- path/to/file1.py
+- path/to/file2.py
+
+Report [what you need back].
+```
+
+## Phase 4: Expert Validation
+
+### Oracle - For Complex Logic
+Use when you need to:
+- Review architecture decisions
+- Debug complex behavior
+- Validate algorithmic correctness
+- Get a second opinion on tricky code
+
+```
+Review [specific aspect] of this PR.
+Check if [concern].
+Files: [list relevant files]
+```
+
+### Librarian - For External APIs
+Use when the PR:
+- Uses external library APIs
+- Integrates with third-party services
+- References documentation you don't have
+
+```
+How does [library] [function] work?
+What types does it accept/return?
+What are the edge cases?
+```
+
+## Phase 5: Compile Review
+
+Organize findings by severity:
+
+| Priority | Category | Criteria |
+|----------|----------|----------|
+| 🔴 P0 | Critical | Runtime failures, data loss, security |
+| 🟡 P1 | Medium | Semantic changes, inconsistencies, tech debt |
+| 🟢 P2 | Minor | Style, naming, documentation |
+
+### Output Format
+
+```markdown
+# PR #<NUMBER> Review: `<title>`
+
+## Summary
+Brief description of what the PR does.
+
+## 🔴 Critical Issues
+[Issues that will cause runtime failures]
+
+## 🟡 Medium Issues
+[Semantic changes, inconsistencies]
+
+## 🟢 Minor Issues / Suggestions
+[Style, improvements]
+
+## ✅ What's Good
+[Acknowledge well-implemented parts]
+
+## Action Items Summary
+| Priority | Issue | Action |
+|----------|-------|--------|
+| 🔴 P0 | Issue name | Required fix |
+| 🟡 P1 | Issue name | Recommended change |
+```
+
+## Key Principles
+
+1. **Read from PR branch** - Always `git show origin/<branch>:<file>`, never assume local files match
+2. **Note concerns inline** - Write observations in your response as you review
+3. **Offload liberally** - When in doubt, spawn a Task subagent
+4. **Verify external APIs** - Use Librarian for any library usage you're unsure about
+5. **Ask Oracle for complexity** - Complex logic deserves expert review
+6. **Parallel when independent** - Run multiple Task subagents simultaneously for unrelated concerns
+7. **Acknowledge the good** - A balanced review builds trust
