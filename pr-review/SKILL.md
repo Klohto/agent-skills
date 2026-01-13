@@ -106,6 +106,13 @@ What are the edge cases?
 
 ## Phase 5: Compile Review
 
+**Before including any "missing X" or "no handling for Y" claim:**
+1. Grep for the specific thing (e.g., `logger`, `log`, error handling)
+2. Re-read the relevant function/section
+3. Only include if confirmed absent
+
+Verify every negative claim with a targeted search before including in the review.
+
 Organize findings by severity:
 
 | Priority | Category | Criteria |
