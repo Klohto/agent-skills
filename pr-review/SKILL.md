@@ -27,6 +27,8 @@ Systematic, thorough pull request review process using parallel analysis and exp
 
 4. **Work locally** - Read files, run checks, grep patterns. Everything is local after checkout.
 
+**Important:** Read every file in the diff, not just the "main" ones. Config files, type definitions, and peripheral changes often contain issues.
+
 ## Phase 2: Note Concerns as You Go
 
 As you read through changes, **write observations directly in your response** for anything needing deeper investigation:
