@@ -70,17 +70,22 @@ Report [what you need back].
 ## Phase 4: Expert Validation
 
 ### Oracle - For Complex Logic
-Use when you need to:
-- Review architecture decisions
-- Debug complex behavior
-- Validate algorithmic correctness
-- Get a second opinion on tricky code
 
-```
-Review [specific aspect] of this PR.
-Check if [concern].
-Files: [list relevant files]
-```
+**Two-pass approach:**
+
+1. **Broad sweep first** - Ask Oracle to review the overall changes for issues you might not think to check:
+   ```
+   Review the changes in this PR for bugs, edge cases, and architectural issues.
+   Files: [list all significant changed files]
+   ```
+
+2. **Focused follow-ups** - Then ask about specific concerns you noted in Phase 2:
+   ```
+   Check if [specific concern] is handled correctly.
+   Files: [relevant files]
+   ```
+
+The broad sweep catches things you wouldn't know to ask about. Focused calls validate your hunches.
 
 ### Librarian - For External APIs
 Use when the PR:
