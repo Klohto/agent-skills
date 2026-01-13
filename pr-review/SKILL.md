@@ -34,6 +34,11 @@ As you read through changes, **write observations directly in your response** fo
 
 This creates a visible trail of concerns to address in Phase 3, preventing lost context in large diffs.
 
+### Red Flags
+
+- **Config file changes** (eslint, tsconfig, vite, package.json, etc.) - Check `.github/workflows` and other dependents that may be affected.
+- **New patterns** - Before reviewing new code, Grep for how similar things are done elsewhere. Review new code against existing conventions.
+
 ## Phase 3: Parallel Deep Analysis
 
 **Offload complex analysis to Task subagents** to:
