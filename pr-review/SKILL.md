@@ -19,6 +19,7 @@ Systematic, thorough pull request review process using parallel analysis and exp
    ```bash
    gh pr view <PR_NUMBER> --json title,body,comments,reviews,author
    ```
+   Check existing comments/reviews - don't duplicate issues others already flagged.
 
 3. **Get the diff**
    ```bash
@@ -42,6 +43,8 @@ This creates a visible trail of concerns to address in Phase 3, preventing lost 
 
 - **Config file changes** (eslint, tsconfig, vite, package.json, etc.) - Check `.github/workflows` and other dependents that may be affected.
 - **New patterns** - Before reviewing new code, Grep for how similar things are done elsewhere. Review new code against existing conventions.
+- **Deleted code** - Check nothing else depends on it. Grep for usages.
+- **Renamed/moved files** - Check all imports are updated.
 
 ## Phase 3: Parallel Deep Analysis
 
@@ -63,7 +66,7 @@ This creates a visible trail of concerns to address in Phase 3, preventing lost 
 
 ### Task Prompt Template
 ```
-Analyze [specific concern] in PR branch `origin/<branch>`.
+Analyze [specific concern].
 
 Check:
 1. [Specific question 1]
@@ -158,10 +161,8 @@ Brief description of what the PR does.
 
 ## Key Principles
 
-1. **Checkout first** - `gh pr checkout` before anything, then work locally
-2. **Note concerns inline** - Write observations in your response as you review
-3. **Offload liberally** - When in doubt, spawn a Task subagent
-4. **Verify external APIs** - Use Librarian for any library usage you're unsure about
-5. **Ask Oracle for complexity** - Complex logic deserves expert review
-6. **Parallel when independent** - Run multiple Task subagents simultaneously for unrelated concerns
-7. **Acknowledge the good** - A balanced review builds trust
+1. **Offload liberally** - When in doubt, spawn a Task subagent
+2. **Parallel when independent** - Run multiple Task subagents simultaneously for unrelated concerns
+3. **Broad Oracle first** - Catches issues you wouldn't know to ask about
+4. **Verify before claiming** - No unverified claims in the final review
+5. **Acknowledge the good** - A balanced review builds trust
