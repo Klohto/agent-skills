@@ -16,10 +16,12 @@ Systematic, thorough pull request review process using parallel analysis and exp
    gh pr view <PR_NUMBER> --json headRefName -q .headRefName
    ```
 
-2. **Read changed files from PR branch** (not local files which may differ)
+2. **Read ALL changed files from PR branch** (not local files which may differ)
    ```bash
    git show origin/<branch-name>:<file-path>
    ```
+   
+   **Important:** Read every file in the diff, not just the "main" ones. Config files, type definitions, and peripheral changes often contain issues.
 
 3. **Read related files** not in the diff but potentially affected (imports, callers, tests)
 
