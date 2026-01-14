@@ -15,11 +15,10 @@ Systematic, thorough pull request review process using parallel analysis and exp
    ```
    All files now available locally.
 
-2. **Get PR metadata** (title, body, comments, reviewers - not the diff)
+2. **Get PR metadata** (title, body, author - not the diff)
    ```bash
-   gh pr view <PR_NUMBER> --json title,body,comments,reviews,author
+   gh pr view <PR_NUMBER> --json title,body,author
    ```
-   Review comments for context only. **Always perform your own complete analysis** - existing LGTMs or prior reviews (including your own) do not reduce review scope. Your job is an independent, thorough review.
 
 3. **Get the diff**
    ```bash
