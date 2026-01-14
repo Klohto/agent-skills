@@ -19,7 +19,7 @@ Systematic, thorough pull request review process using parallel analysis and exp
    ```bash
    gh pr view <PR_NUMBER> --json title,body,comments,reviews,author
    ```
-   Check existing comments/reviews - don't duplicate issues others already flagged.
+   Review comments for context only. **Always perform your own complete analysis** - existing LGTMs or prior reviews (including your own) do not reduce review scope. Your job is an independent, thorough review.
 
 3. **Get the diff**
    ```bash
