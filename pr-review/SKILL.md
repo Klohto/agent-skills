@@ -7,13 +7,20 @@ description: Reviews pull requests thoroughly for bugs, architectural issues, an
 
 Systematic, thorough pull request review process using parallel analysis and expert validation.
 
+**Announce each phase** as you enter it, including what you MUST do:
+- "## Phase 1: Gather Context" → checkout, get metadata, get diff, read all changed files
+- "## Phase 2: Note Concerns" → write inline observations, fill execution-context table (including test code)
+- "## Phase 3: Parallel Deep Analysis" → spawn 3+ Task subagents, document findings, verify factual claims
+- "## Phase 4: Expert Validation" → Oracle broad sweep, then focused follow-ups on subagent findings
+- "## Phase 5: Verify Every Claim" → verify each claim before including
+
 ## Phase 1: Gather Context
 
 1. **Checkout the PR branch**
    ```bash
-   gh pr checkout <PR_NUMBER>
+   git fetch origin pull/<PR_NUMBER>/head:pr-<PR_NUMBER> && git checkout pr-<PR_NUMBER>
    ```
-   All files now available locally.
+   All files now available locally. (This works even when `gh pr checkout` fails due to deleted remote branches.)
 
 2. **Get PR metadata** (title, body, author - not the diff)
    ```bash
@@ -25,9 +32,16 @@ Systematic, thorough pull request review process using parallel analysis and exp
    gh pr diff <PR_NUMBER>
    ```
 
-4. **Work locally** - Read files, run checks, grep patterns. Everything is local after checkout.
+4. **Work locally** - Read files, grep patterns. Everything is local after checkout.
 
-**Important:** Read every file in the diff, not just the "main" ones. Config files, type definitions, and peripheral changes often contain issues.
+**⛔ DO NOT RUN TESTS.** No `pytest`, `pnpm test`, `cargo test`, `go test`, etc. CI handles tests. Running them wastes context and tokens.
+
+**Important:** Read EVERY file in the diff thoroughly, not just skim:
+- Production code: trace data flow, check error handling
+- Test code: examine fixtures, check how test data is created/modified, look for shared state
+- Config files: check for downstream impacts
+
+This deep reading generates the observations for Phase 2. Rushed reading = missed bugs.
 
 ## Phase 2: Note Concerns as You Go
 
@@ -45,83 +59,97 @@ This creates a visible trail of concerns to address in Phase 3, preventing lost 
 - **Deleted code** - Check nothing else depends on it. Grep for usages.
 - **Renamed/moved files** - Check all imports are updated.
 
-## Phase 3: Parallel Deep Analysis
+## Phase 3: Parallel Deep Analysis (REQUIRED)
 
-**Offload complex analysis to Task subagents** to:
-- Avoid polluting main context with verbose investigation
-- Run multiple analyses in parallel
-- Get focused answers to specific questions
+For each observation from Phase 2, spawn a **Task subagent** to investigate in parallel. Do NOT proceed to Phase 4 until subagents complete.
 
-### When to Use Task Subagents
+**Why subagents:** They avoid polluting main context, run in parallel, and go deep on specific concerns.
 
-| Situation | Spawn a Task |
-|-----------|--------------|
-| Tracing import chains across many files | ✅ |
-| Checking serialization compatibility | ✅ |
-| Comparing test fixtures with assertions | ✅ |
-| Verifying consistency across codebase | ✅ |
-| Simple file reading | ❌ Use Read directly |
-| Quick grep search | ❌ Use Grep directly |
+**Minimum expectations:**
+- 3+ subagents for any non-trivial PR
+- Each subagent investigates ONE specific concern
+- Run them in parallel (single assistant message with multiple Task calls)
+
+### Spawn a Task For
+
+- Tracing data flow / ownership (where does X come from, who mutates it)
+- Checking if pattern is consistent with rest of codebase
+- Verifying test fixtures match production behavior
+- Checking exception handling paths
+- Any "I wonder if..." observation from Phase 2
+- **If test files changed:** One subagent MUST analyze test data isolation - grep for ALL copy/fixture patterns, not just spot-check one file
 
 ### Task Prompt Template
 ```
-Analyze [specific concern].
+Investigate: [specific concern from Phase 2]
 
-Check:
-1. [Specific question 1]
-2. [Specific question 2]
+Questions:
+1. [Specific question]
+2. [Specific question]
 
-Files to examine:
-- path/to/file1.py
-- path/to/file2.py
+Files: [relevant files]
 
-Report [what you need back].
+Return: [concrete answer, not "might be an issue"]
 ```
 
-## Phase 4: Expert Validation
+**After subagents return:**
+- Document each finding with reasoning
+- **Verify factual claims** - If subagent says "X provides Y format" or "DB stores Z", confirm by reading actual code/fixtures/schemas. Don't accept unverified assertions about system behavior.
 
-### Oracle - For Complex Logic
+## Phase 4: Expert Validation (REQUIRED)
 
-**Two-pass approach:**
+### Oracle - Two-Pass Minimum
 
-1. **Broad sweep first** - Ask Oracle to review the overall changes for issues you might not think to check:
-   ```
-   Review the changes in this PR for bugs, edge cases, and architectural issues.
-   Files: [list all significant changed files]
-   ```
+You MUST call Oracle at least twice:
 
-2. **Focused follow-ups** - Then ask about specific concerns you noted in Phase 2:
-   ```
-   Check if [specific concern] is handled correctly.
-   Files: [relevant files]
-   ```
+**Pass 1: Broad sweep** (before subagents complete is fine)
+```
+Review PR for bugs, edge cases, architectural issues.
+Files: [all significant changed files]
+```
 
-The broad sweep catches things you wouldn't know to ask about. Focused calls validate your hunches.
+**Pass 2+: Focused follow-ups** (REQUIRED after subagents return)
+For each subagent finding that isn't trivially resolved, call Oracle:
+```
+Subagent found: [summary of finding]
+Is this correct? What edge cases could break this?
+Files: [relevant files]
+```
+
+Do NOT skip focused follow-ups. Subagent findings need expert validation before being accepted or dismissed.
 
 ### Librarian - For External APIs
-Use when the PR:
-- Uses external library APIs
-- Integrates with third-party services
-- References documentation you don't have
+Use when the PR uses external library APIs or integrates with third-party services.
 
-```
-How does [library] [function] work?
-What types does it accept/return?
-What are the edge cases?
-```
+## Phase 5: Verify Every Claim (MANDATORY)
 
-## Phase 5: Compile Review
+**STOP. Before writing ANY claim - issue OR "what's good" - you MUST verify it first.**
 
-**Triage each finding before including:**
+For EACH claim you want to include (bugs, risks, AND positive statements):
 
-| Claim Type | Required Verification |
-|------------|----------------------|
-| "X is missing" | Grep for X, confirm absent |
-| "X is wrong/buggy" | Oracle or trace the logic yourself |
-| "X is inconsistent" | Grep for similar patterns, confirm difference |
-| "X should be Y" | Librarian or docs to confirm Y is correct |
+1. **Identify the claim type**
+2. **Run the required verification** (not optional)
+3. **Only include if verification confirms the issue**
 
-No unverified claims in the final review. If you can't verify it, don't include it.
+| Claim Type | Required Verification | If You Skip This |
+|------------|----------------------|------------------|
+| "X is missing" | Grep for X, check defaults, confirm actually absent | FALSE POSITIVE |
+| "X is wrong/buggy" | Oracle review OR trace the logic yourself step-by-step | FALSE POSITIVE |
+| "X is inconsistent" | Grep for similar patterns, confirm actual difference | FALSE POSITIVE |
+| "X should be Y" | Librarian or official docs to confirm Y is correct | FALSE POSITIVE |
+| "Default might be wrong" | Read the default value, check if it's actually inadequate | FALSE POSITIVE |
+| "May fail under repeat/parallel/reorder" | Trace what state crosses invocation boundaries, confirm it's actually shared/mutable | FALSE POSITIVE |
+| "System X provides/stores Y format" | Read actual webhook fixtures, DB schemas, or trace the data flow to confirm | UNVERIFIED ASSUMPTION |
+| "This change is correct/good" | Verify the before/after behavior matches expectations by reading actual data | UNVERIFIED PRAISE |
+| "Pattern X is used consistently" | Grep for ALL instances, not just one example | SAMPLING BIAS |
+
+**DO NOT:**
+- Include findings from Oracle/Librarian without verifying them yourself
+- Assume something is missing without grepping for defaults
+- Flag "missing X" when X has a sensible default
+- Include hunches or "might be an issue" without verification
+
+**If you cannot verify a claim, DROP IT. Do not include it.**
 
 Organize findings by severity:
 
@@ -160,11 +188,10 @@ Brief description of what the PR does.
 
 ## Key Principles
 
-1. **Checkout first** - `gh pr checkout` before anything, then work locally
-2. **Note concerns inline** - Write observations in your response as you review
-3. **Offload liberally** - When in doubt, spawn a Task subagent
-4. **Verify external APIs** - Use Librarian for any library usage you're unsure about
-5. **Broad Oracle first** - Catches issues you wouldn't know to ask about
-6. **Parallel when independent** - Run multiple Task subagents simultaneously for unrelated concerns
-7. **Verify before claiming** - No unverified claims in the final review
-8. **Acknowledge the good** - A balanced review builds trust
+1. **Checkout first** - `git checkout` before anything, then work locally
+2. **No local tests** - DO NOT run tests; CI handles that
+3. **Note concerns inline** - Write observations in your response as you review (Phase 2)
+4. **Subagents for depth** - Spawn 3+ Task subagents in parallel for non-trivial PRs (Phase 3)
+5. **Oracle twice minimum** - Broad sweep + focused follow-ups for each unresolved concern (Phase 4)
+6. **VERIFY BEFORE REPORTING** - Every claim must be verified. No exceptions.
+7. **Execution-context check** - Fill the table for repeat/parallel/reorder analysis
