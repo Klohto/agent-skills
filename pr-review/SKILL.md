@@ -13,6 +13,7 @@ Systematic, thorough pull request review process using parallel analysis and exp
 - "## Phase 3: Parallel Deep Analysis" → spawn 3+ Task subagents, document findings, verify factual claims
 - "## Phase 4: Expert Validation" → Oracle broad sweep, then focused follow-ups on subagent findings
 - "## Phase 5: Verify Every Claim" → verify each claim before including
+- "## Phase 6: Programmatic Verification" → run scripts to produce reproducible evidence for final findings
 
 ## Phase 1: Gather Context
 
@@ -151,6 +152,32 @@ For EACH claim you want to include (bugs, risks, AND positive statements):
 
 **If you cannot verify a claim, DROP IT. Do not include it.**
 
+## Phase 6: Programmatic Verification (REQUIRED)
+
+Before including any finding in the FINAL review, verify it with deterministic, reproducible evidence.
+
+**Why:** LLM analysis can hallucinate. Scripts execute against actual code and produce objective, reproducible evidence that cannot be faked.
+
+**Allowed verification methods:**
+- Fast local commands (`rg`, `grep`, `jq`, etc.)
+- Small read-only Python scripts via `uv run python` (no network, no writes, bounded output)
+
+**Process (for Python scripts):**
+1. Create temp script file, iterate via `edit_file` (avoids re-reading, saves tokens)
+2. Run with `uv run python <script>`
+3. Keep output minimal (counts + first N examples). Avoid tracebacks and large dumps.
+4. Output is the source of truth — if it contradicts the claim, DROP or correct it
+
+**Each final finding must include evidence:**
+```
+**Evidence:**
+- Command: `uv run python /tmp/verify_x.py`
+- Output: (≤10 lines)
+- Interpretation: [what this proves]
+```
+
+**This is NOT running tests.** These are small, fast, read-only verification scripts — not `pytest`, `pnpm test`, etc.
+
 Organize findings by severity:
 
 | Priority | Category | Criteria |
@@ -189,9 +216,10 @@ Brief description of what the PR does.
 ## Key Principles
 
 1. **Checkout first** - `git checkout` before anything, then work locally
-2. **No local tests** - DO NOT run tests; CI handles that
+2. **No local tests** - DO NOT run test suites; CI handles that
 3. **Note concerns inline** - Write observations in your response as you review (Phase 2)
 4. **Subagents for depth** - Spawn 3+ Task subagents in parallel for non-trivial PRs (Phase 3)
 5. **Oracle twice minimum** - Broad sweep + focused follow-ups for each unresolved concern (Phase 4)
 6. **VERIFY BEFORE REPORTING** - Every claim must be verified. No exceptions.
-7. **Execution-context check** - Fill the table for repeat/parallel/reorder analysis
+7. **Programmatic evidence** - Final findings require reproducible script output (Phase 6)
+8. **Execution-context check** - Fill the table for repeat/parallel/reorder analysis
