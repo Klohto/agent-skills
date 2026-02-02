@@ -1,9 +1,9 @@
 ---
-name: pr-review
+name: pr-review 
 description: Reviews pull requests thoroughly for bugs, architectural issues, and correctness. Use when asked to review a PR, analyze a diff, or audit code changes.
 ---
 
-# PR Review Skill
+# PR Review Skill test
 
 Systematic, thorough pull request review process using parallel analysis and expert validation.
 
